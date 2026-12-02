@@ -16,6 +16,20 @@ export interface RenderOptions {
   progress?: VideoProgress | null;
 }
 
+const scrollPlayerIntoView = (elementId: string): void => {
+  document.getElementById(elementId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+};
+
+const flashPlayFeedback = (btn: HTMLButtonElement): void => {
+  const originalText = btn.textContent;
+  btn.textContent = "⏳";
+  btn.style.background = "#52b788";
+  setTimeout(() => {
+    btn.textContent = originalText;
+    btn.style.background = "#2d6a4f";
+  }, 600);
+};
+
 export function renderXItem(postId: string, dateViewed: string | null, onRemove?: () => void): HTMLLIElement {
   const url = `https://x.com/i/status/${postId}`;
   const item = document.createElement('li');
@@ -36,7 +50,10 @@ export function renderXItem(postId: string, dateViewed: string | null, onRemove?
 
   const play = document.createElement('button');
   play.textContent = 'Play';
-  play.onclick = () => apply_input_vid(url);
+  play.onclick = () => {
+    apply_input_vid(url);
+    scrollPlayerIntoView('x-video');
+  };
   item.append(play);
 
   if (onRemove) {
@@ -161,7 +178,11 @@ export const renderChannelVideoItem = (video: ChannelVideo, watchedIndex: Map<st
   playBtn.style.flexShrink = "0";
   playBtn.onmouseenter = () => playBtn.style.background = "#40916c";
   playBtn.onmouseleave = () => playBtn.style.background = "#2d6a4f";
-  playBtn.onclick = () => apply_input_vid(video.videoId);
+  playBtn.onclick = () => {
+    flashPlayFeedback(playBtn);
+    apply_input_vid(video.videoId);
+    scrollPlayerIntoView("ytplayer");
+  };
 
   row.appendChild(info);
   row.appendChild(playBtn);
@@ -365,10 +386,12 @@ export function renderVideoItem(videoData: VideoData, dateViewed: string | null,
   playButton.onmouseenter = () => playButton.style.background = "#40916c";
   playButton.onmouseleave = () => playButton.style.background = "#2d6a4f";
   playButton.onclick = () => {
+    flashPlayFeedback(playButton);
     if (onPlay) {
       onPlay(videoData.video_id);
     }
     apply_input_vid(playUrl || videoData.video_id);
+    scrollPlayerIntoView("ytplayer");
   };
 
   let removeButton: HTMLButtonElement | null = null;

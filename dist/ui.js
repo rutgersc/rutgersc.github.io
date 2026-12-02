@@ -2,6 +2,18 @@ import { getTimeAgo, formatTime, fetchChannelVideos } from './video-utils.js';
 import { apply_input_vid } from './youtube-player.js';
 import { getWatchedVideosIndex } from './history.js';
 import { channelKey, getIgnoredChannels, setChannelIgnored } from './feed.js';
+const scrollPlayerIntoView = (elementId) => {
+    document.getElementById(elementId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+};
+const flashPlayFeedback = (btn) => {
+    const originalText = btn.textContent;
+    btn.textContent = "⏳";
+    btn.style.background = "#52b788";
+    setTimeout(() => {
+        btn.textContent = originalText;
+        btn.style.background = "#2d6a4f";
+    }, 600);
+};
 export function renderXItem(postId, dateViewed, onRemove) {
     const url = `https://x.com/i/status/${postId}`;
     const item = document.createElement('li');
@@ -19,7 +31,10 @@ export function renderXItem(postId, dateViewed, onRemove) {
     }
     const play = document.createElement('button');
     play.textContent = 'Play';
-    play.onclick = () => apply_input_vid(url);
+    play.onclick = () => {
+        apply_input_vid(url);
+        scrollPlayerIntoView('x-video');
+    };
     item.append(play);
     if (onRemove) {
         const remove = document.createElement('button');
@@ -130,7 +145,11 @@ export const renderChannelVideoItem = (video, watchedIndex) => {
     playBtn.style.flexShrink = "0";
     playBtn.onmouseenter = () => playBtn.style.background = "#40916c";
     playBtn.onmouseleave = () => playBtn.style.background = "#2d6a4f";
-    playBtn.onclick = () => apply_input_vid(video.videoId);
+    playBtn.onclick = () => {
+        flashPlayFeedback(playBtn);
+        apply_input_vid(video.videoId);
+        scrollPlayerIntoView("ytplayer");
+    };
     row.appendChild(info);
     row.appendChild(playBtn);
     item.appendChild(row);
@@ -307,10 +326,12 @@ export function renderVideoItem(videoData, dateViewed, options = {}) {
     playButton.onmouseenter = () => playButton.style.background = "#40916c";
     playButton.onmouseleave = () => playButton.style.background = "#2d6a4f";
     playButton.onclick = () => {
+        flashPlayFeedback(playButton);
         if (onPlay) {
             onPlay(videoData.video_id);
         }
         apply_input_vid(playUrl || videoData.video_id);
+        scrollPlayerIntoView("ytplayer");
     };
     let removeButton = null;
     if (onRemove) {
