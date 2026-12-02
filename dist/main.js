@@ -4,6 +4,7 @@ import { initSleepTimer } from './sleep-timer.js';
 import { hideXVideo } from './x-player.js';
 import { currentPodcastAudio } from './podcast-player.js';
 import { renderHistory, clearHistory, dumpAllEvents } from './history.js';
+import { compactOldestHistory } from './history-compact.js';
 import { msalLogin, msalLogout, handleRedirectPromise, msalInstance } from './auth.js';
 import { loadWatchLater } from './watch-later.js';
 import { initHistorySync } from './history-sync.js';
@@ -13,6 +14,7 @@ import { initDebugConsole, toggleDebugConsole, clearDebugLogs } from './debug-co
 window.select_input_vid = select_input_vid;
 window.apply_input_vid_from_button = apply_input_vid_from_button;
 window.clearHistory = clearHistory;
+window.compactOldestHistory = compactOldestHistory;
 window.loadWatchLater = loadWatchLater;
 window.dumpAllEvents = dumpAllEvents;
 window.toggleDebugConsole = toggleDebugConsole;

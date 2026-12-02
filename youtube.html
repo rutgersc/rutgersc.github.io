@@ -183,6 +183,29 @@
         <ul id="history_list"></ul>
         <input
           type="button"
+          id="compact-history-btn"
+          value="Compact Oldest 50 Events"
+          onclick="compactOldestHistory(50)"
+          style="
+            display: block;
+            margin: 18px auto 10px auto;
+            width: 100%;
+            max-width: 480px;
+            background: #232323;
+            color: #ffd166;
+            border: 1px solid #333;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+            cursor: pointer;
+            transition: background 0.2s, color 0.2s;
+          "
+          onmouseover="this.style.background='#3a3323';this.style.color='#fff';"
+          onmouseout="this.style.background='#232323';this.style.color='#ffd166';"
+        />
+        <input
+          type="button"
           id="clear-history-btn"
           value="Clear History"
           onclick="clearHistory()"

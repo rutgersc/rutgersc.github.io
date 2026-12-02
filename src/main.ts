@@ -4,6 +4,7 @@ import { initSleepTimer } from './sleep-timer.js';
 import { hideXVideo } from './x-player.js';
 import { currentPodcastAudio } from './podcast-player.js';
 import { renderHistory, clearHistory, dumpAllEvents } from './history.js';
+import { compactOldestHistory } from './history-compact.js';
 import { msalLogin, msalLogout, handleRedirectPromise, msalInstance } from './auth.js';
 import { loadWatchLater } from './watch-later.js';
 import { initHistorySync } from './history-sync.js';
@@ -16,6 +17,7 @@ declare global {
     select_input_vid: typeof select_input_vid;
     apply_input_vid_from_button: typeof apply_input_vid_from_button;
     clearHistory: typeof clearHistory;
+    compactOldestHistory: typeof compactOldestHistory;
     loadWatchLater: typeof loadWatchLater;
     dumpAllEvents: typeof dumpAllEvents;
     toggleDebugConsole: typeof toggleDebugConsole;
@@ -30,6 +32,7 @@ declare global {
 window.select_input_vid = select_input_vid;
 window.apply_input_vid_from_button = apply_input_vid_from_button;
 window.clearHistory = clearHistory;
+window.compactOldestHistory = compactOldestHistory;
 window.loadWatchLater = loadWatchLater;
 window.dumpAllEvents = dumpAllEvents;
 window.toggleDebugConsole = toggleDebugConsole;
