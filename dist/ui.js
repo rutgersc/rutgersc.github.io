@@ -2,6 +2,8 @@ import { getTimeAgo, formatTime, fetchChannelVideos } from './video-utils.js';
 import { apply_input_vid } from './youtube-player.js';
 import { getWatchedVideosIndex } from './history.js';
 import { channelKey, getIgnoredChannels, setChannelIgnored } from './feed.js';
+import { callGraphApi } from './graph-api.js';
+import { watchLaterListId, watchLaterTaskId, initWatchLater, loadWatchLater, isVideoInWatchLater } from './watch-later.js';
 const scrollPlayerIntoView = (elementId) => {
     document.getElementById(elementId)?.scrollIntoView({ behavior: "smooth", block: "start" });
 };
@@ -150,8 +152,62 @@ export const renderChannelVideoItem = (video, watchedIndex) => {
         apply_input_vid(video.videoId);
         scrollPlayerIntoView("ytplayer");
     };
+    const watchLaterBtn = document.createElement("button");
+    watchLaterBtn.textContent = "🕒";
+    watchLaterBtn.title = "Add to Watch Later";
+    watchLaterBtn.style.background = "#3a3323";
+    watchLaterBtn.style.color = "#ffd166";
+    watchLaterBtn.style.border = "1px solid #554822";
+    watchLaterBtn.style.borderRadius = "4px";
+    watchLaterBtn.style.padding = "4px 8px";
+    watchLaterBtn.style.cursor = "pointer";
+    watchLaterBtn.style.fontSize = "0.9em";
+    watchLaterBtn.style.flexShrink = "0";
+    watchLaterBtn.onmouseenter = () => { if (!watchLaterBtn.disabled)
+        watchLaterBtn.style.background = "#52462b"; };
+    watchLaterBtn.onmouseleave = () => { if (!watchLaterBtn.disabled)
+        watchLaterBtn.style.background = "#3a3323"; };
+    watchLaterBtn.onclick = async () => {
+        watchLaterBtn.disabled = true;
+        watchLaterBtn.textContent = "⏳";
+        try {
+            if (!watchLaterListId || !watchLaterTaskId) {
+                await initWatchLater();
+            }
+            if (!watchLaterListId || !watchLaterTaskId) {
+                throw new Error("Watch Later not initialized");
+            }
+            const existing = await isVideoInWatchLater({ kind: 'youtube', id: video.videoId, startSeconds: null });
+            if (!existing) {
+                await callGraphApi(`/me/todo/lists/${watchLaterListId}/tasks/${watchLaterTaskId}/checklistItems`, 'POST', { displayName: `https://www.youtube.com/watch?v=${video.videoId}` });
+                await loadWatchLater();
+            }
+            watchLaterBtn.textContent = "✓";
+            watchLaterBtn.title = "In Watch Later";
+            watchLaterBtn.style.background = "#2d6a4f";
+            watchLaterBtn.style.color = "#fff";
+            watchLaterBtn.style.borderColor = "#2d6a4f";
+        }
+        catch (e) {
+            console.error("Failed to add to Watch Later:", e);
+            watchLaterBtn.textContent = "⚠️";
+            watchLaterBtn.title = "Sign in to add to Watch Later";
+            setTimeout(() => {
+                watchLaterBtn.textContent = "🕒";
+                watchLaterBtn.title = "Add to Watch Later";
+                watchLaterBtn.disabled = false;
+            }, 1500);
+        }
+    };
+    const actions = document.createElement("div");
+    actions.style.display = "flex";
+    actions.style.alignItems = "center";
+    actions.style.gap = "6px";
+    actions.style.flexShrink = "0";
+    actions.appendChild(watchLaterBtn);
+    actions.appendChild(playBtn);
     row.appendChild(info);
-    row.appendChild(playBtn);
+    row.appendChild(actions);
     item.appendChild(row);
     if (isWatched) {
         const saved = localStorage.getItem("vid-" + video.videoId);
