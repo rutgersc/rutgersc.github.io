@@ -1,3 +1,6 @@
+import { getHistory } from './history.js';
+import { initHistorySync, isHistorySyncEnabled } from './history-sync.js';
+import type { VideoProgress } from './video-utils.js';
 import { callGraphApi, getAppStateTodoList, getAppStateTasks, createAppStateTask, TodoTask, GraphApiResponse } from './graph-api.js';
 import { extractYouTubeId, extractTimestamp, parseVideoRef, VideoData, VideoRef } from './video-utils.js';
 import { renderVideoItem, renderXItem } from './ui.js';
@@ -162,6 +165,10 @@ export async function loadWatchLater(): Promise<void> {
     console.log('Loaded checklist items:', items);
     console.log('Number of items:', items.length);
 
+    if (isHistorySyncEnabled()) {
+      await initHistorySync().catch(e => console.error('Failed to sync history for Watch Later:', e));
+    }
+
     watchLaterList.innerHTML = '';
     watchLaterStatus.style.display = 'none';
 
@@ -199,6 +206,10 @@ export async function loadWatchLater(): Promise<void> {
       }
     });
 
+    const progressByVideoId = new Map(getHistory().flatMap<[string, VideoProgress]>(entry =>
+      entry.kind === 'youtube' && entry.progress ? [[entry.videoData.video_id, entry.progress]] : []
+    ));
+
     const listItems: ListItemEntry[] = videoDataList.map(item => {
       if (item.kind === 'x') {
         const element = renderXItem(item.postId, null, () => removeFromWatchLater(item.checklistItemId, element));
@@ -207,6 +218,7 @@ export async function loadWatchLater(): Promise<void> {
       const { videoData, checklistItemId, originalUrl } = item;
       const element = renderVideoItem(videoData, null, {
         onRemove: () => removeFromWatchLater(checklistItemId, element),
+        progress: progressByVideoId.get(videoData.video_id),
         playUrl: originalUrl
       });
       return { element, videoData };

@@ -102,6 +102,68 @@ const renderProgressBar = (currentTime: number, duration: number, percentage: nu
 
 export const SHORTS_MAX_SECONDS = 60*3;
 
+const renderWatchLaterButton = (videoId: string, label = "🕒"): HTMLButtonElement => {
+  const watchLaterBtn = document.createElement("button");
+  const iconOnly = label === "🕒";
+  watchLaterBtn.type = "button";
+  watchLaterBtn.textContent = label;
+  watchLaterBtn.setAttribute("aria-label", "Add to Watch Later");
+  watchLaterBtn.title = "Add to Watch Later";
+  watchLaterBtn.style.background = "#3a3323";
+  watchLaterBtn.style.color = "#ffd166";
+  watchLaterBtn.style.border = "1px solid #554822";
+  watchLaterBtn.style.borderRadius = "4px";
+  watchLaterBtn.style.padding = "4px 8px";
+  watchLaterBtn.style.cursor = "pointer";
+  watchLaterBtn.style.fontSize = "0.9em";
+  watchLaterBtn.style.flexShrink = "0";
+  watchLaterBtn.onmouseenter = () => { if (!watchLaterBtn.disabled) watchLaterBtn.style.background = "#52462b"; };
+  watchLaterBtn.onmouseleave = () => { if (!watchLaterBtn.disabled) watchLaterBtn.style.background = "#3a3323"; };
+  watchLaterBtn.onclick = async () => {
+    watchLaterBtn.disabled = true;
+    watchLaterBtn.textContent = "⏳";
+    try {
+      if (!watchLaterListId || !watchLaterTaskId) {
+        await initWatchLater();
+      }
+      if (!watchLaterListId || !watchLaterTaskId) {
+        throw new Error("Watch Later not initialized");
+      }
+      const existing = await isVideoInWatchLater({ kind: 'youtube', id: videoId, startSeconds: null });
+      if (!existing) {
+        await callGraphApi(
+          `/me/todo/lists/${watchLaterListId}/tasks/${watchLaterTaskId}/checklistItems`,
+          'POST',
+          { displayName: `https://www.youtube.com/watch?v=${videoId}` }
+        );
+        await loadWatchLater();
+      }
+      watchLaterBtn.textContent = iconOnly ? "✓" : "✓ In Watch Later";
+      watchLaterBtn.setAttribute("aria-label", "In Watch Later");
+      watchLaterBtn.title = "In Watch Later";
+      watchLaterBtn.style.background = "#2d6a4f";
+      watchLaterBtn.style.color = "#fff";
+      watchLaterBtn.style.borderColor = "#2d6a4f";
+    } catch (e) {
+      console.error("Failed to add to Watch Later:", e);
+      watchLaterBtn.textContent = "⚠️";
+      watchLaterBtn.title = "Could not add to Watch Later";
+      watchLaterBtn.setAttribute("aria-label", "Could not add to Watch Later");
+    } finally {
+      setTimeout(() => {
+        watchLaterBtn.textContent = label;
+        watchLaterBtn.title = "Add to Watch Later";
+        watchLaterBtn.setAttribute("aria-label", "Add to Watch Later");
+        watchLaterBtn.style.background = "#3a3323";
+        watchLaterBtn.style.color = "#ffd166";
+        watchLaterBtn.style.borderColor = "#554822";
+        watchLaterBtn.disabled = false;
+      }, 1500);
+    }
+  };
+  return watchLaterBtn;
+};
+
 export const renderChannelVideoItem = (video: ChannelVideo, watchedIndex: Map<string, { dateViewed: string }>): HTMLDivElement => {
   const isWatched = watchedIndex.has(video.videoId);
   const isShort = video.durationSeconds != null && video.durationSeconds <= SHORTS_MAX_SECONDS;
@@ -186,61 +248,12 @@ export const renderChannelVideoItem = (video: ChannelVideo, watchedIndex: Map<st
     scrollPlayerIntoView("ytplayer");
   };
 
-  const watchLaterBtn = document.createElement("button");
-  watchLaterBtn.textContent = "🕒";
-  watchLaterBtn.title = "Add to Watch Later";
-  watchLaterBtn.style.background = "#3a3323";
-  watchLaterBtn.style.color = "#ffd166";
-  watchLaterBtn.style.border = "1px solid #554822";
-  watchLaterBtn.style.borderRadius = "4px";
-  watchLaterBtn.style.padding = "4px 8px";
-  watchLaterBtn.style.cursor = "pointer";
-  watchLaterBtn.style.fontSize = "0.9em";
-  watchLaterBtn.style.flexShrink = "0";
-  watchLaterBtn.onmouseenter = () => { if (!watchLaterBtn.disabled) watchLaterBtn.style.background = "#52462b"; };
-  watchLaterBtn.onmouseleave = () => { if (!watchLaterBtn.disabled) watchLaterBtn.style.background = "#3a3323"; };
-  watchLaterBtn.onclick = async () => {
-    watchLaterBtn.disabled = true;
-    watchLaterBtn.textContent = "⏳";
-    try {
-      if (!watchLaterListId || !watchLaterTaskId) {
-        await initWatchLater();
-      }
-      if (!watchLaterListId || !watchLaterTaskId) {
-        throw new Error("Watch Later not initialized");
-      }
-      const existing = await isVideoInWatchLater({ kind: 'youtube', id: video.videoId, startSeconds: null });
-      if (!existing) {
-        await callGraphApi(
-          `/me/todo/lists/${watchLaterListId}/tasks/${watchLaterTaskId}/checklistItems`,
-          'POST',
-          { displayName: `https://www.youtube.com/watch?v=${video.videoId}` }
-        );
-        await loadWatchLater();
-      }
-      watchLaterBtn.textContent = "✓";
-      watchLaterBtn.title = "In Watch Later";
-      watchLaterBtn.style.background = "#2d6a4f";
-      watchLaterBtn.style.color = "#fff";
-      watchLaterBtn.style.borderColor = "#2d6a4f";
-    } catch (e) {
-      console.error("Failed to add to Watch Later:", e);
-      watchLaterBtn.textContent = "⚠️";
-      watchLaterBtn.title = "Sign in to add to Watch Later";
-      setTimeout(() => {
-        watchLaterBtn.textContent = "🕒";
-        watchLaterBtn.title = "Add to Watch Later";
-        watchLaterBtn.disabled = false;
-      }, 1500);
-    }
-  };
-
   const actions = document.createElement("div");
   actions.style.display = "flex";
   actions.style.alignItems = "center";
   actions.style.gap = "6px";
   actions.style.flexShrink = "0";
-  actions.appendChild(watchLaterBtn);
+  actions.appendChild(renderWatchLaterButton(video.videoId));
   actions.appendChild(playBtn);
 
   row.appendChild(info);
@@ -541,6 +554,7 @@ export function renderVideoItem(videoData: VideoData, dateViewed: string | null,
   if (progressBar) {
     listItem.appendChild(progressBar);
   }
+  if (dateViewed) listItem.appendChild(renderWatchLaterButton(videoData.video_id, "Add to Watch Later"));
   listItem.appendChild(expandContainer);
 
   return listItem;
